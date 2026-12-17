@@ -768,8 +768,8 @@ Nhập API Key từ <a href="https://aistudio.google.com/" target="_blank" class
 </p>
 <div class="space-y-3">
 <div>
-<label class="block text-xs font-bold text-slate-700 mb-1">Gemini API Key</label>
-<input id="apiKeyInput" type="password" placeholder="AIzaSy..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm font-mono" />
+<label class="block text-xs font-bold text-slate-700 mb-1">Gemini API Key <span class="font-normal text-slate-400">(hỗ trợ nhiều key, mỗi dòng 1 key)</span></label>
+<textarea id="apiKeyInput" rows="3" placeholder="AIzaSy...&#10;AIzaSy...&#10;(Tự động xoay vòng khi key hiện tại hết token/quota)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 text-xs font-mono"></textarea>
 </div>
 <div class="pt-2 border-t border-slate-100">
 <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-700 mb-1 flex items-center gap-1.5">
@@ -863,8 +863,8 @@ Dán phụ đề tiếng Anh (hoặc định dạng SRT/VTT, <code>[00:05] Hello
 
 <script>
 /* =====================================================================
-    * 1. STATE MANAGEMENT & LOCAL STORAGE CACHE (Token-optimized)
-    * ===================================================================== */
+- 1. STATE MANAGEMENT & LOCAL STORAGE CACHE (Token-optimized)
+- ===================================================================== */
 const STORAGE_KEY = 'linguatube_ai_state_v1';
 
 const DEFAULT_VIDEOS = [
@@ -925,6 +925,7 @@ note: 'Trạng từ: consistently.'
 
 const defaultState = {
 apiKey: '',
+activeApiKeyIndex: 0,
 supadataApiKey: '',
 customTranscriptUrl: '',
 videos: DEFAULT_VIDEOS,
@@ -1022,16 +1023,40 @@ saveState();
 }
 
 /* =====================================================================
-    * 2. GEMINI API CLIENT (With Exponential Backoff & JSON Schema)
-    * ===================================================================== */
+- 2. GEMINI API CLIENT (Multi-Key Rotation + Exponential Backoff & JSON Schema)
+- ===================================================================== */
+function getApiKeys() {
+return String(state.apiKey || '')
+.split(/[\n,;]+/)
+.map(k => k.trim())
+.filter(Boolean);
+}
+
+function isKeyExhaustedError(status, errText) {
+if (status === 429 || status === 403) return true;
+const lower = String(errText || '').toLowerCase();
+return lower.includes('resource_exhausted')
+|| lower.includes('quota')
+|| lower.includes('rate limit')
+|| lower.includes('token')
+|| lower.includes('exceeded')
+|| lower.includes('api key not valid');
+}
+
 async function callGeminiWithParts(parts, schema, retries = 2) {
-const apiKey = (state.apiKey || '').trim();
-if (!apiKey) {
+const apiKeys = getApiKeys();
+if (!apiKeys.length) {
 throw new Error('NO_API_KEY');
 }
 // Tự động fallback giữa các model Gemini Flash để tương thích với mọi API Key mới
 const models = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-3-flash-preview'];
 let lastError = new Error('API_ERROR');
+const startIdx = (Number(state.activeApiKeyIndex) || 0) % apiKeys.length;
+
+for (let keyOffset = 0; keyOffset < apiKeys.length; keyOffset++) {
+const keyIdx = (startIdx + keyOffset) % apiKeys.length;
+const apiKey = apiKeys[keyIdx];
+let shouldRotateKey = false;
 
 for (const model of models) {
 const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
@@ -1061,30 +1086,55 @@ p.fileData ? { fileData: { fileUri: p.fileData.fileUri } } : p
 );
 continue;
 }
+lastError = new Error(`API HTTP ${res.status}${errText ? `: ${errText.slice(0, 120)}` : ''}`);
+
+// Nếu key hiện tại hết token/quota hoặc bị giới hạn/không hợp lệ -> xoay sang key tiếp theo
+if (isKeyExhaustedError(res.status, errText)) {
+if (apiKeys.length > 1) {
+shouldRotateKey = true;
+break;
+}
 if (res.status === 429 && attempt < retries) {
 await new Promise(r => setTimeout(r, 1200 * Math.pow(2, attempt)));
 continue;
 }
-// Nếu model không tồn tại hoặc bị giới hạn (404 / 429), chuyển sang model tiếp theo
-lastError = new Error(`API HTTP ${res.status}${errText ? `: ${errText.slice(0, 120)}` : ''}`);
+}
+
+// Nếu model không tồn tại (404), chuyển sang model tiếp theo
 if (res.status === 404 || res.status === 429) break;
 throw lastError;
 }
 const data = await res.json();
 const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
 if (!text) throw new Error('EMPTY_RESPONSE');
+
+// Ghi nhớ key đang hoạt động tốt để lần gọi tiếp theo dùng tiếp
+if (state.activeApiKeyIndex !== keyIdx) {
+state.activeApiKeyIndex = keyIdx;
+saveState();
+}
 return JSON.parse(text);
 } catch (err) {
 lastError = err;
 if (err.message && err.message.startsWith('API HTTP 400') && !currentParts.some(p => p.fileData)) {
 throw err;
 }
-if (err.message && err.message.startsWith('API HTTP 403')) {
+if (err.message && err.message.startsWith('API HTTP 403') && apiKeys.length <= 1) {
 throw err;
 }
 if (attempt === retries) break;
 await new Promise(r => setTimeout(r, 800 * Math.pow(2, attempt)));
 }
+}
+if (shouldRotateKey) break;
+}
+
+if (shouldRotateKey && keyOffset < apiKeys.length - 1) {
+const nextIdx = (keyIdx + 1) % apiKeys.length;
+state.activeApiKeyIndex = nextIdx;
+saveState();
+showToast(`Key #${keyIdx + 1} hết token/quota, đang chuyển sang Key #${nextIdx + 1}...`, 'warning');
+continue;
 }
 }
 throw lastError;
@@ -1095,8 +1145,8 @@ return callGeminiWithParts([{ text: prompt }], schema, retries);
 }
 
 /* =====================================================================
-    * 3. UI HELPERS (Toast, Modals, Speech)
-    * ===================================================================== */
+- 3. UI HELPERS (Toast, Modals, Speech)
+- ===================================================================== */
 function showToast(msg, type = 'info') {
 const colors = {
 success: 'bg-emerald-600 text-white',
@@ -1179,8 +1229,8 @@ document.querySelectorAll('[id$="Modal"]').forEach(m => m.classList.add('hidden'
 }
 
 /* =====================================================================
-    * 4. NAVIGATION & HEADER / AI REMINDER
-    * ===================================================================== */
+- 4. NAVIGATION & HEADER / AI REMINDER
+- ===================================================================== */
 function switchTab(tabName) {
 ['video', 'notebook', 'practice', 'progress'].forEach(t => {
 document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabName);
@@ -1224,9 +1274,12 @@ badge.classList.add('hidden');
 badgeMob.classList.add('hidden');
 }
 
-const hasKey = Boolean((state.apiKey || '').trim());
+const keyCount = getApiKeys().length;
+const hasKey = keyCount > 0;
 document.getElementById('apiStatusDot').className = hasKey ? 'w-2 h-2 rounded-full bg-emerald-500' : 'w-2 h-2 rounded-full bg-amber-400';
-document.getElementById('apiStatusText').textContent = hasKey ? 'AI đã kết nối' : 'Cài đặt AI Key';
+document.getElementById('apiStatusText').textContent = hasKey
+? (keyCount > 1 ? `AI (${keyCount} keys)` : 'AI đã kết nối')
+: 'Cài đặt AI Key';
 }
 
 function renderAIReminder() {
@@ -1234,7 +1287,7 @@ const textEl = document.getElementById('aiReminderText');
 const btnEl = document.getElementById('aiReminderActionBtn');
 const due = getDueWords().length;
 
-if (!(state.apiKey || '').trim()) {
+if (!getApiKeys().length) {
 textEl.textContent = 'Nhập Google AI Studio API Key để bật tra từ AI, dịch phụ đề tự động và chấm điểm đặt câu/phát âm.';
 btnEl.textContent = 'Cài đặt API Key';
 btnEl.onclick = () => openModal('settingsModal');
@@ -1260,8 +1313,8 @@ setPracticeMode('sentence');
 }
 
 /* =====================================================================
-    * 5. YOUTUBE PLAYER & REAL-TIME SUBTITLE SYNC
-    * ===================================================================== */
+- 5. YOUTUBE PLAYER & REAL-TIME SUBTITLE SYNC
+- ===================================================================== */
 function getActiveVideo() {
 return state.videos.find(v => v.id === state.activeVideoId) || state.videos[0] || null;
 }
@@ -1497,8 +1550,8 @@ return null;
 }
 
 /* =====================================================================
-    * 5B. EXTERNAL SUBTITLE EXTRACTOR (Custom -> Supadata -> Invidious -> YT CC)
-    * ===================================================================== */
+- 5B. EXTERNAL SUBTITLE EXTRACTOR (Custom -> Supadata -> Invidious -> YT CC)
+- ===================================================================== */
 async function fetchTextWithCorsProxy(targetUrl, timeoutMs = 6500) {
 const proxies = [
 (u) => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
@@ -1783,8 +1836,8 @@ extractingVideoIds.delete(video.id);
 }
 
 /* =====================================================================
-    * 6. DICTIONARY LOOKUP & SUBTITLE RENDERING
-    * ===================================================================== */
+- 6. DICTIONARY LOOKUP & SUBTITLE RENDERING
+- ===================================================================== */
 async function lookupWord(rawWord, contextSentence = '') {
 const word = rawWord.trim().toLowerCase();
 if (!word) return;
@@ -1991,8 +2044,8 @@ showToast(`Đã khớp phụ đề theo câu ${subIdx + 1} (độ lệch ${forma
 }
 
 /* =====================================================================
-    * 6B. AI GRAMMAR ANALYSIS & PRACTICE PER VIDEO (Cache-first)
-    * ===================================================================== */
+- 6B. AI GRAMMAR ANALYSIS & PRACTICE PER VIDEO (Cache-first)
+- ===================================================================== */
 function renderVideoGrammar() {
 const container = document.getElementById('videoGrammarContent');
 const badge = document.getElementById('grammarCacheBadge');
@@ -2198,8 +2251,8 @@ btn.textContent = 'Chấm điểm';
 }
 
 /* =====================================================================
-    * 6C. AI TOEIC SPEAKING SIMULATOR PER VIDEO (Cache + History + Mic)
-    * ===================================================================== */
+- 6C. AI TOEIC SPEAKING SIMULATOR PER VIDEO (Cache + History + Mic)
+- ===================================================================== */
 let speakingRec = null;
 let activeSpeakingRecIdx = null;
 
@@ -2576,8 +2629,8 @@ curBtn.innerHTML = '<i class="fa-solid fa-award"></i> Giảng viên AI chấm đ
 }
 
 /* =====================================================================
-    * 6D. AI TOEIC WRITING SIMULATOR PER VIDEO (Cache + Full History Viewer)
-    * ===================================================================== */
+- 6D. AI TOEIC WRITING SIMULATOR PER VIDEO (Cache + Full History Viewer)
+- ===================================================================== */
 function renderVideoWriting() {
 const container = document.getElementById('videoWritingContent');
 const historyEl = document.getElementById('writingHistoryContainer');
@@ -2919,8 +2972,8 @@ curBtn.innerHTML = '<i class="fa-solid fa-award"></i> Giảng viên AI chấm &a
 }
 
 /* =====================================================================
-    * 6E. AI TOEIC LISTENING SIMULATOR PER VIDEO (Cache + Audio + Full History)
-    * ===================================================================== */
+- 6E. AI TOEIC LISTENING SIMULATOR PER VIDEO (Cache + Audio + Full History)
+- ===================================================================== */
 let currentListeningAnswers = {};
 
 function renderVideoListening() {
@@ -3241,8 +3294,8 @@ btn.innerHTML = hasData
 }
 
 /* =====================================================================
-    * 6F. AI TOEIC READING SIMULATOR PER VIDEO & 4-SKILL TAB SWITCHER
-    * ===================================================================== */
+- 6F. AI TOEIC READING SIMULATOR PER VIDEO & 4-SKILL TAB SWITCHER
+- ===================================================================== */
 let currentReadingAnswers = {};
 
 function switchToeicSkillTab(skill) {
@@ -3578,8 +3631,8 @@ btn.innerHTML = hasData
 }
 
 /* =====================================================================
-    * 7. NOTEBOOK & FOLDERS
-    * ===================================================================== */
+- 7. NOTEBOOK & FOLDERS
+- ===================================================================== */
 function populateFolderSelects() {
 const dictSelect = document.getElementById('dictFolderSelect');
 const practiceSelect = document.getElementById('practiceFolderSelect');
@@ -3676,8 +3729,8 @@ showToast('Đã xoá từ khỏi sổ từ.', 'info');
 }
 
 /* =====================================================================
-    * 8. PRACTICE MODES: FLASHCARD (SRS SM-2), SENTENCE AI, PRONUNCIATION AI
-    * ===================================================================== */
+- 8. PRACTICE MODES: FLASHCARD (SRS SM-2), SENTENCE AI, PRONUNCIATION AI
+- ===================================================================== */
 function initPracticeTab() {
 populateFolderSelects();
 loadPracticeList();
@@ -3931,8 +3984,8 @@ box.innerHTML = `<p class="text-xs text-rose-600">Không thể phân tích lúc 
 }
 
 /* =====================================================================
-    * 9. PROGRESS DASHBOARD
-    * ===================================================================== */
+- 9. PROGRESS DASHBOARD
+- ===================================================================== */
 function renderProgress() {
 const total = state.words.length;
 const due = getDueWords().length;
@@ -3968,8 +4021,8 @@ return `
 }
 
 /* =====================================================================
-    * 10. EVENT LISTENERS & INIT
-    * ===================================================================== */
+- 10. EVENT LISTENERS & INIT
+- ===================================================================== */
 document.addEventListener('DOMContentLoaded', () => {
 document.querySelectorAll('.nav-btn').forEach(btn => {
 btn.addEventListener('click', () => switchTab(btn.dataset.tab));
@@ -3998,11 +4051,13 @@ if (e.key === 'Escape') closeAllModals();
 
 document.getElementById('saveApiKeyBtn').addEventListener('click', () => {
 state.apiKey = document.getElementById('apiKeyInput').value.trim();
+state.activeApiKeyIndex = 0;
 state.supadataApiKey = document.getElementById('supadataKeyInput').value.trim();
 state.customTranscriptUrl = document.getElementById('customTranscriptUrlInput').value.trim();
 saveState();
 closeAllModals();
-showToast('Đã lưu cài đặt API & công cụ trích xuất phụ đề!', 'success');
+const count = getApiKeys().length;
+showToast(count > 1 ? `Đã lưu ${count} Gemini API Key (tự động xoay vòng) & cài đặt!` : 'Đã lưu cài đặt API & công cụ trích xuất phụ đề!', 'success');
 });
 
 document.getElementById('clearCacheBtn').addEventListener('click', () => {
