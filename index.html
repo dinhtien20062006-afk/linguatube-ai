@@ -1,9 +1,6 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-title" content="LinguaTube AI" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>LinguaTube AI — Học tiếng Anh qua Video</title>
@@ -35,21 +32,17 @@
   </script>
   <style>
     /* Custom scrollbar & flashcard 3D flip styles */
-    body { font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
-    .subtitle-scroll { -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+    body { font-family: 'Inter', sans-serif; }
     .subtitle-scroll::-webkit-scrollbar { width: 6px; }
     .subtitle-scroll::-webkit-scrollbar-track { background: transparent; }
     .subtitle-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
     .subtitle-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 
     .word-token {
       cursor: pointer;
       border-radius: 0.25rem;
-      padding: 1px 2.5px;
-      touch-action: manipulation;
-      transition: background-color 0.12s ease, color 0.12s ease;
+      padding: 0 2px;
+      transition: all 0.15s ease;
     }
     .word-token:hover {
       background-color: #e0e7ff;
@@ -212,14 +205,14 @@
           </button>
         </form>
         <!-- Saved Videos Library Pills -->
-        <div class="mt-3.5 flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar" id="videoLibraryList"></div>
+        <div class="mt-3.5 flex items-center gap-2 overflow-x-auto pb-1" id="videoLibraryList"></div>
       </div>
 
-      <!-- Main Video + Subtitles Grid (Mobile: Video -> Phụ đề ngay dưới -> Điều khiển & TOEIC) -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-start">
-        <!-- Video Player (Mobile: order-1, sticky gọn) -->
-        <div class="order-1 lg:order-1 lg:col-span-7 space-y-3 sm:space-y-4">
-          <div class="bg-slate-900 rounded-2xl overflow-hidden shadow-md aspect-video relative lg:static sticky top-[106px] sm:top-[68px] z-20 ring-1 ring-slate-900/10">
+      <!-- Main Video + Subtitles Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- Left: Video Player + Word Lookup Card -->
+        <div class="lg:col-span-7 space-y-4">
+          <div class="bg-slate-900 rounded-2xl overflow-hidden shadow-md aspect-video relative">
             <div id="youtubePlayer" class="w-full h-full"></div>
             <div id="videoPlaceholder" class="hidden absolute inset-0 flex flex-col items-center justify-center text-white p-6 text-center">
               <i class="fa-brands fa-youtube text-5xl text-rose-500 mb-3"></i>
@@ -227,8 +220,8 @@
             </div>
           </div>
 
-          <!-- Video Info & Controls (ẩn sang order-3 trên mobile bằng block bên dưới? Giữ trong desktop, hiển thị gọn) -->
-          <div class="hidden lg:flex bg-white rounded-2xl border border-slate-200 p-4 flex-wrap items-center justify-between gap-3 shadow-sm">
+          <!-- Video Info & Controls -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm">
             <div class="min-w-0 flex-1">
               <h2 id="currentVideoTitle" class="font-bold text-slate-900 text-base truncate">Đang tải video...</h2>
               <p class="text-xs text-slate-500 mt-0.5 flex items-center flex-wrap gap-2">
@@ -251,52 +244,7 @@
               </button>
             </div>
           </div>
-        </div>
 
-        <!-- Right: Synced Bilingual Subtitles (Mobile: order-2 ngay sát dưới Video!) -->
-        <div class="order-2 lg:order-2 lg:col-span-5 lg:row-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col max-h-[44vh] sm:max-h-[480px] lg:max-h-[680px]">
-          <div class="p-3 sm:p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
-            <div class="min-w-0">
-              <h3 class="font-bold text-slate-900 text-sm flex items-center gap-1.5">
-                <i class="fa-solid fa-closed-captioning text-indigo-600"></i> Phụ đề song ngữ
-              </h3>
-              <p class="text-[11px] text-slate-500 hidden sm:block">Nhấn thời gian để tua • Nhấn từ để tra nghĩa</p>
-            </div>
-            <!-- Sync Offset & Phrase lookup controls -->
-            <div class="flex items-center gap-1.5 shrink-0">
-              <div class="flex items-center bg-slate-100 rounded-lg p-0.5 text-[10px] font-bold text-slate-600" title="Căn chỉnh độ lệch thời gian phụ đề">
-                <button type="button" id="syncMinusBtn" class="px-1.5 py-1 rounded hover:bg-white hover:text-indigo-600 transition active:scale-95">-0.5s</button>
-                <span id="syncOffsetLabel" class="px-1 min-w-[30px] text-center font-mono text-indigo-700">0s</span>
-                <button type="button" id="syncPlusBtn" class="px-1.5 py-1 rounded hover:bg-white hover:text-indigo-600 transition active:scale-95">+0.5s</button>
-                <button type="button" id="syncAlignNowBtn" class="px-1.5 py-1 rounded bg-indigo-100 text-indigo-700 hover:bg-indigo-600 hover:text-white transition ml-0.5 active:scale-95" title="Bấm ngay khi nghe câu đầu tiên để khớp phụ đề với video">Khớp</button>
-              </div>
-              <button id="phraseLookupBtn" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 text-slate-600 text-xs font-semibold transition active:scale-95" title="Tra cụm từ tuỳ chỉnh">
-                <i class="fa-solid fa-magnifying-glass"></i><span class="hidden sm:inline ml-1">Tra cụm từ</span>
-              </button>
-            </div>
-          </div>
-          <!-- Thanh thao tác nhanh chỉ hiển thị trên Mobile (Song ngữ, Tự cuộn, Đồng bộ, Dán SRT) -->
-          <div class="lg:hidden px-3 py-2 border-b border-slate-100 bg-slate-50/70 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-            <button type="button" onclick="document.getElementById('toggleBilingualBtn').click()" class="shrink-0 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 text-[11px] font-semibold flex items-center gap-1 active:bg-indigo-50">
-              <i class="fa-solid fa-language text-indigo-600"></i> Song ngữ
-            </button>
-            <button type="button" onclick="document.getElementById('toggleAutoScrollBtn').click()" class="shrink-0 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 text-[11px] font-semibold flex items-center gap-1 active:bg-indigo-50">
-              <i class="fa-solid fa-arrows-up-down text-indigo-600"></i> Tự cuộn
-            </button>
-            <button type="button" onclick="document.getElementById('resyncSubsBtn').click()" class="shrink-0 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 text-[11px] font-semibold flex items-center gap-1 active:bg-indigo-50">
-              <i class="fa-solid fa-rotate-right text-emerald-600"></i> Đồng bộ lại
-            </button>
-            <button type="button" onclick="document.getElementById('openSubPasteBtn').click()" class="shrink-0 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 text-[11px] font-semibold flex items-center gap-1 active:bg-indigo-50">
-              <i class="fa-solid fa-paste text-slate-500"></i> Dán SRT
-            </button>
-          </div>
-          <div id="subtitleContainer" class="subtitle-scroll flex-1 overflow-y-auto p-2.5 sm:p-3 space-y-2">
-            <!-- Subtitles rendered by JS -->
-          </div>
-        </div>
-
-        <!-- Grammar & TOEIC 4 Skills (Mobile: order-3 nằm gọn bên dưới phụ đề) -->
-        <div class="order-3 lg:order-3 lg:col-span-7 space-y-4">
           <!-- AI Grammar Breakdown Card (Cache theo từng video - 0 token khi xem lại) -->
           <div id="videoGrammarCard" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -325,7 +273,7 @@
 
           <!-- AI TOEIC 4 Skills Tabs Wrapper -->
           <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-            <div class="flex border-b border-slate-200 bg-slate-50 p-1.5 gap-1 overflow-x-auto no-scrollbar" id="toeicSkillsTabBar">
+            <div class="flex border-b border-slate-200 bg-slate-50 p-1.5 gap-1 overflow-x-auto" id="toeicSkillsTabBar">
               <button type="button" data-skill="speaking" class="toeic-skill-tab flex-1 min-w-[96px] px-3 py-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 bg-white text-rose-600 shadow-xs">
                 <i class="fa-solid fa-microphone-lines"></i> Speaking
               </button>
@@ -451,11 +399,35 @@
             </div>
           </div>
         </div>
+
+        <!-- Right: Synced Bilingual Subtitles -->
+        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col max-h-[680px]">
+          <div class="p-4 border-b border-slate-100 flex items-center justify-between gap-2">
+            <div>
+              <h3 class="font-bold text-slate-900 text-sm">Phụ đề song ngữ đồng bộ</h3>
+              <p class="text-[11px] text-slate-500">Nhấn thời gian để tua • Nhấn từ để tra nghĩa</p>
+            </div>
+            <!-- Sync Offset & Phrase lookup controls -->
+            <div class="flex items-center gap-1.5 shrink-0">
+              <div class="flex items-center bg-slate-100 rounded-lg p-0.5 text-[10px] font-bold text-slate-600" title="Căn chỉnh độ lệch thời gian phụ đề">
+                <button type="button" id="syncMinusBtn" class="px-1.5 py-1 rounded hover:bg-white hover:text-indigo-600 transition">-0.5s</button>
+                <span id="syncOffsetLabel" class="px-1 min-w-[34px] text-center font-mono text-indigo-700">0s</span>
+                <button type="button" id="syncPlusBtn" class="px-1.5 py-1 rounded hover:bg-white hover:text-indigo-600 transition">+0.5s</button>
+                <button type="button" id="syncAlignNowBtn" class="px-1.5 py-1 rounded bg-indigo-100 text-indigo-700 hover:bg-indigo-600 hover:text-white transition ml-0.5" title="Bấm ngay khi nghe câu đầu tiên để khớp phụ đề với video">Khớp</button>
+              </div>
+              <button id="phraseLookupBtn" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 text-slate-600 text-xs font-semibold transition" title="Tra cụm từ tuỳ chỉnh">
+                <i class="fa-solid fa-magnifying-glass mr-1"></i> Tra cụm từ
+              </button>
+            </div>
+          </div>
+          <div id="subtitleContainer" class="subtitle-scroll flex-1 overflow-y-auto p-3 space-y-2">
+            <!-- Subtitles rendered by JS -->
+          </div>
+        </div>
       </div>
 
-      <!-- Floating Side Word Inspector (Mobile: Bottom Sheet trượt gọn; Desktop: góc dưới phải) -->
-      <div id="wordInspectorCard" class="hidden fixed bottom-0 left-0 right-0 lg:left-auto lg:right-6 lg:bottom-6 lg:w-[400px] z-40 bg-white rounded-t-3xl lg:rounded-2xl border-t lg:border border-indigo-200 p-4 sm:p-5 pb-6 sm:pb-5 shadow-2xl transition-all max-h-[78vh] lg:max-h-[82vh] overflow-y-auto subtitle-scroll">
-        <div class="lg:hidden w-10 h-1 bg-slate-300 rounded-full mx-auto mb-3"></div>
+      <!-- Floating Side Word Inspector (Hiển thị ngay bên cạnh phụ đề khi bấm vào từ) -->
+      <div id="wordInspectorCard" class="hidden fixed bottom-4 left-4 right-4 lg:left-auto lg:right-6 lg:bottom-6 lg:w-[400px] z-40 bg-white rounded-2xl border border-indigo-200 p-5 shadow-2xl transition-all max-h-[82vh] overflow-y-auto">
         <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-100">
           <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-600 flex items-center gap-1.5">
             <i class="fa-solid fa-book-open"></i> Chi tiết từ vựng
@@ -756,20 +728,30 @@
 
   <!-- ================= MODALS ================= -->
 
-  <!-- Settings Modal (API Key & External Transcript Tools) -->
+  <!-- Settings Modal (Multiple API Keys Rotation & External Transcript Tools) -->
   <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between">
         <h3 class="font-bold text-slate-900 text-lg">Cài đặt API Key & Công cụ phụ đề</h3>
         <button class="close-modal text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
       </div>
       <p class="text-xs text-slate-600 leading-relaxed">
-        Nhập API Key từ <a href="https://aistudio.google.com/" target="_blank" class="text-indigo-600 font-semibold underline">Google AI Studio</a> để bật tra từ AI, dịch phụ đề, chấm điểm đặt câu và phát âm. Key được lưu cục bộ trên trình duyệt của bạn.
+        Dán <strong>một hoặc nhiều</strong> API Key từ <a href="https://aistudio.google.com/" target="_blank" class="text-indigo-600 font-semibold underline">Google AI Studio</a> (mỗi dòng 1 key hoặc cách nhau bởi dấu phẩy). Khi key hiện tại hết token/quota, hệ thống sẽ <strong>tự động xoay vòng</strong> sang key kế tiếp.
       </p>
       <div class="space-y-3">
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Gemini API Key</label>
-          <input id="apiKeyInput" type="password" placeholder="AIzaSy..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm font-mono" />
+          <div class="flex items-center justify-between mb-1">
+            <label class="block text-xs font-bold text-slate-700">Danh sách Gemini API Key (xoay vòng tự động)</label>
+            <button type="button" id="resetKeyStatusesBtn" class="text-[10px] font-semibold text-indigo-600 hover:text-indigo-800">Đặt lại trạng thái</button>
+          </div>
+          <textarea
+            id="apiKeyInput"
+            rows="4"
+            placeholder="AIzaSyKey1...&#10;AIzaSyKey2...&#10;AIzaSyKey3..."
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 text-xs font-mono leading-relaxed"
+          ></textarea>
+          <!-- Danh sách trạng thái từng key -->
+          <div id="apiKeysStatusList" class="mt-2 space-y-1.5 max-h-36 overflow-y-auto"></div>
         </div>
         <div class="pt-2 border-t border-slate-100">
           <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-700 mb-1 flex items-center gap-1.5">
@@ -925,6 +907,9 @@
 
     const defaultState = {
       apiKey: '',
+      apiKeys: [],
+      activeApiKeyIndex: 0,
+      apiKeyStatuses: {}, // { [key]: { exhaustedAt, reason } }
       supadataApiKey: '',
       customTranscriptUrl: '',
       videos: DEFAULT_VIDEOS,
@@ -996,7 +981,15 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return structuredClone(defaultState);
         const parsed = JSON.parse(raw);
-        return { ...structuredClone(defaultState), ...parsed };
+        const merged = { ...structuredClone(defaultState), ...parsed };
+        // Đồng bộ tương thích ngược từ apiKey đơn lẻ sang mảng apiKeys
+        if ((!Array.isArray(merged.apiKeys) || !merged.apiKeys.length) && (merged.apiKey || '').trim()) {
+          merged.apiKeys = parseApiKeysInput(merged.apiKey);
+        }
+        if (!merged.apiKeyStatuses || typeof merged.apiKeyStatuses !== 'object') {
+          merged.apiKeyStatuses = {};
+        }
+        return merged;
       } catch (e) {
         return structuredClone(defaultState);
       }
@@ -1022,75 +1015,214 @@
     }
 
     /* =====================================================================
-     * 2. GEMINI API CLIENT (With Exponential Backoff & JSON Schema)
+     * 1B. MULTI API KEY ROTATION HELPERS
      * ===================================================================== */
-    async function callGeminiWithParts(parts, schema, retries = 2) {
-      const apiKey = (state.apiKey || '').trim();
-      if (!apiKey) {
+    function parseApiKeysInput(raw) {
+      const parts = String(raw || '')
+        .split(/[\r\n,;\s]+/)
+        .map(k => k.trim())
+        .filter(Boolean);
+      // Loại bỏ key trùng lặp nhưng giữ nguyên thứ tự
+      return [...new Set(parts)];
+    }
+
+    function getApiKeys() {
+      if (Array.isArray(state.apiKeys) && state.apiKeys.length > 0) {
+        return state.apiKeys.map(k => String(k || '').trim()).filter(Boolean);
+      }
+      if ((state.apiKey || '').trim()) {
+        return parseApiKeysInput(state.apiKey);
+      }
+      return [];
+    }
+
+    function hasApiKey() {
+      return getApiKeys().length > 0;
+    }
+
+    function maskApiKey(key) {
+      const k = String(key || '').trim();
+      if (k.length <= 12) return k;
+      return `${k.slice(0, 6)}••••${k.slice(-4)}`;
+    }
+
+    function markKeyStatus(key, statusObj) {
+      if (!state.apiKeyStatuses || typeof state.apiKeyStatuses !== 'object') {
+        state.apiKeyStatuses = {};
+      }
+      if (statusObj) {
+        state.apiKeyStatuses[key] = statusObj;
+      } else {
+        delete state.apiKeyStatuses[key];
+      }
+    }
+
+    function isKeyExhaustedError(status, errText = '') {
+      if (status === 429 || status === 401 || status === 403) return true;
+      const lower = String(errText || '').toLowerCase();
+      return (
+        lower.includes('resource_exhausted') ||
+        lower.includes('quota') ||
+        lower.includes('rate limit') ||
+        lower.includes('token') ||
+        lower.includes('api_key_invalid') ||
+        lower.includes('expired')
+      );
+    }
+
+    function renderApiKeysStatusList() {
+      const listEl = document.getElementById('apiKeysStatusList');
+      if (!listEl) return;
+      const keys = getApiKeys();
+      if (!keys.length) {
+        listEl.innerHTML = `<p class="text-[11px] text-slate-400 italic">Chưa có API Key nào được lưu.</p>`;
+        return;
+      }
+      const activeIdx = state.activeApiKeyIndex % keys.length;
+      listEl.innerHTML = keys.map((key, idx) => {
+        const isActive = idx === activeIdx;
+        const st = state.apiKeyStatuses?.[key];
+        const isExhausted = Boolean(st?.exhaustedAt);
+        let badgeHtml = `<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold">Sẵn sàng</span>`;
+        if (isExhausted) {
+          badgeHtml = `<span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 text-[10px] font-bold" title="${escapeHtml(st.reason || 'Hết quota / lỗi')}">${escapeHtml(st.shortLabel || 'Hết quota')}</span>`;
+        } else if (isActive) {
+          badgeHtml = `<span class="px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[10px] font-bold">Đang dùng</span>`;
+        }
+        return `
+          <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg border text-[11px] ${isActive ? 'border-indigo-300 bg-indigo-50/50' : 'border-slate-200 bg-slate-50'}">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="font-bold text-slate-500">#${idx + 1}</span>
+              <span class="font-mono text-slate-800 truncate">${escapeHtml(maskApiKey(key))}</span>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              ${badgeHtml}
+              ${!isActive ? `<button type="button" onclick="selectActiveApiKey(${idx})" class="text-[10px] font-semibold text-indigo-600 hover:underline">Dùng</button>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function selectActiveApiKey(idx) {
+      const keys = getApiKeys();
+      if (!keys.length) return;
+      state.activeApiKeyIndex = ((idx % keys.length) + keys.length) % keys.length;
+      state.apiKey = keys[state.activeApiKeyIndex];
+      saveState();
+      renderApiKeysStatusList();
+      showToast(`Đã chuyển sang dùng API Key #${state.activeApiKeyIndex + 1}.`, 'info');
+    }
+
+    /* =====================================================================
+     * 2. GEMINI API CLIENT (Auto Round-Robin Key Rotation on Token/Quota Exhaustion)
+     * ===================================================================== */
+    async function callGeminiWithParts(parts, schema, retries = 1) {
+      const keys = getApiKeys();
+      if (!keys.length) {
         throw new Error('NO_API_KEY');
       }
-      // Tự động fallback giữa các model Gemini Flash để tương thích với mọi API Key mới
+
       const models = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-3-flash-preview'];
       let lastError = new Error('API_ERROR');
+      const totalKeys = keys.length;
+      const startIndex = (state.activeApiKeyIndex || 0) % totalKeys;
 
-      for (const model of models) {
-        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
-        let currentParts = parts;
+      // Duyệt xoay vòng qua tất cả các API Key bắt đầu từ key hiện tại
+      for (let keyOffset = 0; keyOffset < totalKeys; keyOffset++) {
+        const keyIdx = (startIndex + keyOffset) % totalKeys;
+        const apiKey = keys[keyIdx];
+        let switchToNextKey = false;
 
-        for (let attempt = 0; attempt <= retries; attempt++) {
-          const payload = {
-            contents: [{ parts: currentParts }],
-            generationConfig: {
-              responseMimeType: 'application/json',
-              responseSchema: schema,
-              temperature: 0.2,
-              maxOutputTokens: 8192
-            }
-          };
-          try {
-            const res = await fetch(apiUrl, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(payload)
-            });
-            if (!res.ok) {
-              const errText = await res.text().catch(() => '');
-              if (res.status === 400 && currentParts.some(p => p.fileData?.mimeType) && attempt < retries) {
-                currentParts = currentParts.map(p =>
-                  p.fileData ? { fileData: { fileUri: p.fileData.fileUri } } : p
-                );
-                continue;
+        for (const model of models) {
+          const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+          let currentParts = parts;
+
+          for (let attempt = 0; attempt <= retries; attempt++) {
+            const payload = {
+              contents: [{ parts: currentParts }],
+              generationConfig: {
+                responseMimeType: 'application/json',
+                responseSchema: schema,
+                temperature: 0.2,
+                maxOutputTokens: 8192
               }
-              if (res.status === 429 && attempt < retries) {
-                await new Promise(r => setTimeout(r, 1200 * Math.pow(2, attempt)));
-                continue;
+            };
+            try {
+              const res = await fetch(apiUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+              });
+              if (!res.ok) {
+                const errText = await res.text().catch(() => '');
+                if (res.status === 400 && currentParts.some(p => p.fileData?.mimeType) && attempt < retries) {
+                  currentParts = currentParts.map(p =>
+                    p.fileData ? { fileData: { fileUri: p.fileData.fileUri } } : p
+                  );
+                  continue;
+                }
+
+                // Kiểm tra key hết token / quota / bị chặn -> tự động chuyển ngay sang key kế tiếp
+                if (isKeyExhaustedError(res.status, errText)) {
+                  const isQuota = res.status === 429 || errText.toLowerCase().includes('quota') || errText.toLowerCase().includes('resource_exhausted');
+                  markKeyStatus(apiKey, {
+                    exhaustedAt: Date.now(),
+                    shortLabel: isQuota ? 'Hết token/quota' : `Lỗi HTTP ${res.status}`,
+                    reason: errText.slice(0, 140) || `HTTP ${res.status}`
+                  });
+                  lastError = new Error(`Key #${keyIdx + 1} HTTP ${res.status}${errText ? `: ${errText.slice(0, 100)}` : ''}`);
+
+                  if (totalKeys > 1 && keyOffset < totalKeys - 1) {
+                    const nextIdx = (keyIdx + 1) % totalKeys;
+                    state.activeApiKeyIndex = nextIdx;
+                    state.apiKey = keys[nextIdx];
+                    saveState();
+                    renderApiKeysStatusList();
+                    showToast(`Key #${keyIdx + 1} ${isQuota ? 'hết token/quota' : 'gặp lỗi'}, đang chuyển sang Key #${nextIdx + 1}...`, 'warning');
+                  } else {
+                    saveState();
+                    renderApiKeysStatusList();
+                  }
+                  switchToNextKey = true;
+                  break;
+                }
+
+                lastError = new Error(`API HTTP ${res.status}${errText ? `: ${errText.slice(0, 120)}` : ''}`);
+                if (res.status === 404) break; // Thử model khác với cùng key
+                throw lastError;
               }
-              // Nếu model không tồn tại hoặc bị giới hạn (404 / 429), chuyển sang model tiếp theo
-              lastError = new Error(`API HTTP ${res.status}${errText ? `: ${errText.slice(0, 120)}` : ''}`);
-              if (res.status === 404 || res.status === 429) break;
-              throw lastError;
+
+              const data = await res.json();
+              const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+              if (!text) throw new Error('EMPTY_RESPONSE');
+
+              // Thành công! Đảm bảo ghi nhận key này đang hoạt động tốt
+              markKeyStatus(apiKey, null);
+              if (state.activeApiKeyIndex !== keyIdx || state.apiKey !== apiKey) {
+                state.activeApiKeyIndex = keyIdx;
+                state.apiKey = apiKey;
+              }
+              saveState();
+              renderApiKeysStatusList();
+              return JSON.parse(text);
+            } catch (err) {
+              lastError = err;
+              if (switchToNextKey) break;
+              if (err.message && err.message.startsWith('API HTTP 400') && !currentParts.some(p => p.fileData)) {
+                throw err;
+              }
+              if (attempt === retries) break;
+              await new Promise(r => setTimeout(r, 600 * Math.pow(2, attempt)));
             }
-            const data = await res.json();
-            const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
-            if (!text) throw new Error('EMPTY_RESPONSE');
-            return JSON.parse(text);
-          } catch (err) {
-            lastError = err;
-            if (err.message && err.message.startsWith('API HTTP 400') && !currentParts.some(p => p.fileData)) {
-              throw err;
-            }
-            if (err.message && err.message.startsWith('API HTTP 403')) {
-              throw err;
-            }
-            if (attempt === retries) break;
-            await new Promise(r => setTimeout(r, 800 * Math.pow(2, attempt)));
           }
+          if (switchToNextKey) break;
         }
       }
       throw lastError;
     }
 
-    async function callGeminiJSON(prompt, schema, retries = 2) {
+    async function callGeminiJSON(prompt, schema, retries = 1) {
       return callGeminiWithParts([{ text: prompt }], schema, retries);
     }
 
@@ -1224,9 +1356,13 @@
         badgeMob.classList.add('hidden');
       }
 
-      const hasKey = Boolean((state.apiKey || '').trim());
+      const keys = getApiKeys();
+      const hasKey = keys.length > 0;
+      const activeIdx = hasKey ? (state.activeApiKeyIndex % keys.length) : 0;
       document.getElementById('apiStatusDot').className = hasKey ? 'w-2 h-2 rounded-full bg-emerald-500' : 'w-2 h-2 rounded-full bg-amber-400';
-      document.getElementById('apiStatusText').textContent = hasKey ? 'AI đã kết nối' : 'Cài đặt AI Key';
+      document.getElementById('apiStatusText').textContent = hasKey
+        ? (keys.length > 1 ? `Key #${activeIdx + 1}/${keys.length}` : 'AI đã kết nối')
+        : 'Cài đặt AI Key';
     }
 
     function renderAIReminder() {
@@ -1234,8 +1370,8 @@
       const btnEl = document.getElementById('aiReminderActionBtn');
       const due = getDueWords().length;
 
-      if (!(state.apiKey || '').trim()) {
-        textEl.textContent = 'Nhập Google AI Studio API Key để bật tra từ AI, dịch phụ đề tự động và chấm điểm đặt câu/phát âm.';
+      if (!hasApiKey()) {
+        textEl.textContent = 'Nhập Google AI Studio API Key (hỗ trợ nhiều key xoay vòng) để bật tra từ AI, dịch phụ đề tự động và chấm điểm.';
         btnEl.textContent = 'Cài đặt API Key';
         btnEl.onclick = () => openModal('settingsModal');
       } else if (due > 0) {
@@ -1682,7 +1818,7 @@
           const parsedManual = parseManualSubtitleInput(rawText);
           if (parsedManual.length > 0) {
             let finalSubs = parsedManual;
-            if ((state.apiKey || '').trim()) {
+            if (hasApiKey()) {
               finalSubs = await translateSubtitleLinesInBatches(parsedManual);
             }
             applySubs(finalSubs, 'manual', 'Đã đồng bộ timestamp gốc & lưu cache phụ đề!');
@@ -1724,7 +1860,7 @@
           const sdSubs = await fetchFromSupadata(video.youtubeId).catch(() => null);
           if (sdSubs && sdSubs.length > 0) {
             let finalSubs = sdSubs;
-            if ((state.apiKey || '').trim()) {
+            if (hasApiKey()) {
               renderLoadingMsg(`Đã lấy ${sdSubs.length} câu phụ đề từ Supadata! Đang dịch tiếng Việt...`, 'Giữ nguyên 100% timestamp gốc');
               finalSubs = await translateSubtitleLinesInBatches(sdSubs);
             }
@@ -1741,7 +1877,7 @@
         }
 
         // 3. Fallback: Gemini Audio trực tiếp nếu có API Key
-        if ((state.apiKey || '').trim()) {
+        if (hasApiKey()) {
           renderLoadingMsg('Đang nhờ AI nghe trực tiếp video...', 'Phân tích âm thanh thật để lấy đúng timestamp');
           const ytUrl = `https://www.youtube.com/watch?v=${video.youtubeId}`;
           const prompt = `Transcribe the ACTUAL spoken English audio of this YouTube video from start to finish and translate each sentence into natural Vietnamese. Use accurate MM:SS.s "start" and "end" timestamps.`;
@@ -2073,7 +2209,7 @@
         showToast('Đã tải ngữ pháp từ Cache (0 token)!', 'info');
         return;
       }
-      if (!(state.apiKey || '').trim()) {
+      if (!hasApiKey()) {
         showToast('Cần nhập Gemini API Key để AI phân tích ngữ pháp!', 'warning');
         openModal('settingsModal');
         return;
@@ -2091,7 +2227,6 @@
       `;
 
       try {
-        // Lấy tối đa 60 câu phụ đề để tối ưu token
         const sampleLines = subs.slice(0, 60).map(s => `[${Math.floor(Number(s.time) || 0)}s] ${s.en}`).join('\n');
         const prompt = `Bạn là giáo viên tiếng Anh cho người Việt. Từ đoạn phụ đề video dưới đây, hãy chọn 3-4 cấu trúc ngữ pháp quan trọng và hữu ích nhất để giao tiếp/viết thực tế.
 Trả về JSON mảng gồm:
@@ -2157,7 +2292,7 @@ ${sampleLines}`;
         showToast('Hãy nhập một câu tiếng Anh để chấm điểm nhé!', 'warning');
         return;
       }
-      if (!(state.apiKey || '').trim()) {
+      if (!hasApiKey()) {
         showToast('Cần nhập Gemini API Key để chấm điểm câu!', 'warning');
         openModal('settingsModal');
         return;
@@ -2398,7 +2533,7 @@ Trả về JSON gồm score (0-100), feedbackVi (nhận xét ngắn gọn tiến
         showToast('Đã tải đề Speaking từ Cache (0 token)!', 'info');
         return;
       }
-      if (!(state.apiKey || '').trim()) {
+      if (!hasApiKey()) {
         showToast('Cần nhập Gemini API Key để giảng viên AI tạo đề Speaking!', 'warning');
         openModal('settingsModal');
         return;
@@ -2487,7 +2622,7 @@ ${sampleLines.slice(0, 3500)}`;
         showToast('Hãy nói bằng Micro hoặc nhập câu trả lời trước khi chấm điểm!', 'warning');
         return;
       }
-      if (!(state.apiKey || '').trim()) {
+      if (!hasApiKey()) {
         showToast('Cần nhập Gemini API Key để giảng viên AI chấm điểm!', 'warning');
         openModal('settingsModal');
         return;
@@ -2557,7 +2692,6 @@ Trả về JSON gồm:
           </div>
         `;
         renderVideoSpeaking();
-        // Khôi phục lại feedback vừa chấm để người học đọc ngay
         const updatedFbEl = document.getElementById(`spkFeedback_${idx}`);
         if (updatedFbEl) {
           updatedFbEl.classList.remove('hidden');
@@ -2739,7 +2873,7 @@ Trả về JSON gồm:
         showToast('Đã tải đề Writing từ Cache (0 token)!', 'info');
         return;
       }
-      if (!(state.apiKey || '').trim()) {
+      if (!hasApiKey()) {
         showToast('Cần nhập Gemini API Key để giảng viên AI tạo đề Writing!', 'warning');
         openModal('settingsModal');
         return;
@@ -2827,7 +2961,7 @@ ${sampleLines.slice(0, 3500)}`;
         showToast('Hãy nhập bài viết của bạn trước khi chấm điểm!', 'warning');
         return;
       }
-      if (!(state.apiKey || '').trim()) {
+      if (!hasApiKey()) {
         showToast('Cần nhập Gemini API Key để giảng viên AI chấm điểm!', 'warning');
         openModal('settingsModal');
         return;
@@ -3166,7 +3300,7 @@ Trả về JSON gồm:
         showToast('Đã tải đề Listening từ Cache (0 token)!', 'info');
         return;
       }
-      if (!(state.apiKey || '').trim()) {
+      if (!hasApiKey()) {
         showToast('Cần nhập Gemini API Key để giảng viên AI tạo đề Listening!', 'warning');
         openModal('settingsModal');
         return;
@@ -3503,7 +3637,7 @@ ${sampleLines.slice(0, 3500)}`;
         showToast('Đã tải đề Reading từ Cache (0 token)!', 'info');
         return;
       }
-      if (!(state.apiKey || '').trim()) {
+      if (!hasApiKey()) {
         showToast('Cần nhập Gemini API Key để giảng viên AI tạo đề Reading!', 'warning');
         openModal('settingsModal');
         return;
@@ -3815,7 +3949,7 @@ ${sampleLines.slice(0, 3500)}`;
           showToast('Cần nhập Gemini API Key để AI chấm điểm câu!', 'warning');
           openModal('settingsModal');
         } else {
-          showToast('Lỗi kết nối AI. Vui lòng thử lại.', 'error');
+          showToast(`Lỗi kết nối AI: ${err.message || 'Vui lòng thử lại.'}`, 'error');
         }
       } finally {
         btn.disabled = false;
@@ -3895,7 +4029,7 @@ ${sampleLines.slice(0, 3500)}`;
         return;
       }
 
-      if (!(state.apiKey || '').trim()) {
+      if (!hasApiKey()) {
         box.innerHTML = `
           <div class="flex items-center justify-between">
             <span class="font-bold text-amber-700 text-sm">Gần đúng rồi!</span>
@@ -3976,10 +4110,21 @@ ${sampleLines.slice(0, 3500)}`;
       });
 
       document.getElementById('openSettingsBtn').addEventListener('click', () => {
-        document.getElementById('apiKeyInput').value = state.apiKey || '';
+        document.getElementById('apiKeyInput').value = getApiKeys().join('\n');
         document.getElementById('supadataKeyInput').value = state.supadataApiKey || '';
         document.getElementById('customTranscriptUrlInput').value = state.customTranscriptUrl || '';
+        renderApiKeysStatusList();
         openModal('settingsModal');
+      });
+
+      document.getElementById('resetKeyStatusesBtn').addEventListener('click', () => {
+        state.apiKeyStatuses = {};
+        state.activeApiKeyIndex = 0;
+        const keys = getApiKeys();
+        state.apiKey = keys[0] || '';
+        saveState();
+        renderApiKeysStatusList();
+        showToast('Đã đặt lại trạng thái tất cả API Key về "Sẵn sàng".', 'info');
       });
 
       document.querySelectorAll('.close-modal').forEach(btn => {
@@ -3997,12 +4142,28 @@ ${sampleLines.slice(0, 3500)}`;
       });
 
       document.getElementById('saveApiKeyBtn').addEventListener('click', () => {
-        state.apiKey = document.getElementById('apiKeyInput').value.trim();
+        const parsedKeys = parseApiKeysInput(document.getElementById('apiKeyInput').value);
+        state.apiKeys = parsedKeys;
+        if (state.activeApiKeyIndex >= parsedKeys.length) {
+          state.activeApiKeyIndex = 0;
+        }
+        state.apiKey = parsedKeys[state.activeApiKeyIndex] || '';
         state.supadataApiKey = document.getElementById('supadataKeyInput').value.trim();
         state.customTranscriptUrl = document.getElementById('customTranscriptUrlInput').value.trim();
+        // Xoá trạng thái của những key không còn trong danh sách
+        const keepSet = new Set(parsedKeys);
+        Object.keys(state.apiKeyStatuses || {}).forEach(k => {
+          if (!keepSet.has(k)) delete state.apiKeyStatuses[k];
+        });
         saveState();
+        renderApiKeysStatusList();
         closeAllModals();
-        showToast('Đã lưu cài đặt API & công cụ trích xuất phụ đề!', 'success');
+        showToast(
+          parsedKeys.length > 1
+            ? `Đã lưu ${parsedKeys.length} Gemini API Key (bật tự động xoay vòng)!`
+            : 'Đã lưu cài đặt API & công cụ trích xuất phụ đề!',
+          'success'
+        );
       });
 
       document.getElementById('clearCacheBtn').addEventListener('click', () => {
@@ -4046,135 +4207,74 @@ ${sampleLines.slice(0, 3500)}`;
           id: `vid_${Date.now()}`,
           youtubeId: ytId,
           title: realTitle || `Video YouTube (${ytId})`,
-          subtitles: []
+          subtitles: [],
+          subSource: null
         };
         state.videos.unshift(newVid);
         document.getElementById('youtubeUrlInput').value = '';
-        loadVideoById(newVid.id);
-
         submitBtn.disabled = false;
         submitBtn.innerHTML = oldHtml;
 
-        await autoExtractSubtitlesForVideo(newVid);
+        loadVideoById(newVid.id);
+        await autoExtractSubtitlesForVideo(newVid, '', true);
       });
 
-      document.getElementById('closeWordInspectorBtn').addEventListener('click', () => {
-        document.getElementById('wordInspectorCard').classList.add('hidden');
-        document.querySelectorAll('.selected-word').forEach(x => x.classList.remove('selected-word'));
+      document.getElementById('resyncSubsBtn').addEventListener('click', () => {
+        const vid = getActiveVideo();
+        if (!vid) return;
+        autoExtractSubtitlesForVideo(vid, '', true);
+      });
+
+      document.getElementById('openSubPasteBtn').addEventListener('click', () => {
+        const vid = getActiveVideo();
+        document.getElementById('subModalTitle').value = vid?.title || '';
+        document.getElementById('subModalInput').value = '';
+        openModal('subtitleModal');
       });
 
       document.getElementById('extractSubBtn').addEventListener('click', async () => {
-        const video = getActiveVideo();
-        if (!video) return;
-        const newTitle = document.getElementById('subModalTitle').value.trim() || video.title;
+        const title = document.getElementById('subModalTitle').value.trim();
         const rawText = document.getElementById('subModalInput').value.trim();
-        video.title = newTitle;
+        const vid = getActiveVideo();
+        if (!vid) return;
+        if (title) vid.title = title;
         closeAllModals();
-        await autoExtractSubtitlesForVideo(video, rawText, true);
-      });
-
-      document.getElementById('resyncSubsBtn').addEventListener('click', async () => {
-        const video = getActiveVideo();
-        if (!video) return;
-        await autoExtractSubtitlesForVideo(video, '', true);
-      });
-      document.getElementById('openSubPasteBtn').addEventListener('click', () => {
-        const video = getActiveVideo();
-        if (!video) return;
-        document.getElementById('subModalTitle').value = video.title;
-        document.getElementById('subModalInput').value = '';
-        openModal('subtitleModal');
+        await autoExtractSubtitlesForVideo(vid, rawText, true);
       });
 
       document.getElementById('toggleAutoScrollBtn').addEventListener('click', (e) => {
         autoScroll = !autoScroll;
         e.currentTarget.innerHTML = `<i class="fa-solid fa-arrows-up-down"></i> Tự cuộn: ${autoScroll ? 'Bật' : 'Tắt'}`;
+        e.currentTarget.className = autoScroll
+          ? 'px-3 py-1.5 rounded-xl border border-slate-200 bg-indigo-50 text-indigo-700 text-xs font-semibold flex items-center gap-1.5 transition'
+          : 'px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-600 text-xs font-semibold flex items-center gap-1.5 transition';
       });
-      document.getElementById('analyzeGrammarBtn').addEventListener('click', () => {
-        const vid = getActiveVideo();
-        const hasCache = Boolean(vid && Array.isArray(vid.grammarPoints) && vid.grammarPoints.length);
-        analyzeVideoGrammar(hasCache);
-      });
-      document.getElementById('generateSpeakingBtn').addEventListener('click', () => {
-        const vid = getActiveVideo();
-        const hasCache = Boolean(vid && Array.isArray(vid.speakingTest) && vid.speakingTest.length);
-        generateVideoSpeaking(hasCache);
-      });
-      document.getElementById('generateWritingBtn').addEventListener('click', () => {
-        const vid = getActiveVideo();
-        const hasCache = Boolean(vid && Array.isArray(vid.writingTest) && vid.writingTest.length);
-        generateVideoWriting(hasCache);
-      });
-      document.getElementById('generateListeningBtn').addEventListener('click', () => {
-        const vid = getActiveVideo();
-        const hasCache = Boolean(vid && Array.isArray(vid.listeningTest) && vid.listeningTest.length);
-        generateVideoListening(hasCache);
-      });
-      document.getElementById('generateReadingBtn').addEventListener('click', () => {
-        const vid = getActiveVideo();
-        const hasCache = Boolean(vid && Array.isArray(vid.readingTest) && vid.readingTest.length);
-        generateVideoReading(hasCache);
-      });
-      document.querySelectorAll('.toeic-skill-tab').forEach(btn => {
-        btn.addEventListener('click', () => switchToeicSkillTab(btn.dataset.skill));
-      });
-      document.getElementById('toggleBilingualBtn').addEventListener('click', async (e) => {
-        const btn = e.currentTarget;
-        const video = getActiveVideo();
-        const subs = Array.isArray(video?.subtitles) ? video.subtitles : [];
-        const hasMissingVi = subs.length > 0 && subs.some(s => !(s.vi || '').trim());
 
-        // Nếu đang bật song ngữ mà phụ đề chưa có bản dịch tiếng Việt -> tự động dịch bổ sung bằng Gemini
-        if (hasMissingVi && (state.apiKey || '').trim()) {
-          showBilingual = true;
-          const oldHtml = btn.innerHTML;
-          btn.disabled = true;
-          btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Đang dịch...';
-          try {
-            video.subtitles = await translateSubtitleLinesInBatches(subs);
-            saveState();
-            renderSubtitles();
-            showToast('Đã dịch xong phụ đề song ngữ Anh - Việt!', 'success');
-          } catch (err) {
-            showToast(`Chưa dịch được tiếng Việt: ${err.message || 'Kiểm tra lại API Key'}`, 'error');
-          } finally {
-            btn.disabled = false;
-            btn.innerHTML = `<i class="fa-solid fa-language"></i> Song ngữ: ${showBilingual ? 'Bật' : 'Tắt'}`;
-          }
-          return;
-        }
-
-        if (hasMissingVi && !(state.apiKey || '').trim()) {
-          showToast('Hãy nhập Gemini API Key để dịch phụ đề tiếng Việt!', 'warning');
-          openModal('settingsModal');
-          return;
-        }
-
+      document.getElementById('toggleBilingualBtn').addEventListener('click', (e) => {
         showBilingual = !showBilingual;
-        btn.innerHTML = `<i class="fa-solid fa-language"></i> Song ngữ: ${showBilingual ? 'Bật' : 'Tắt'}`;
+        e.currentTarget.className = showBilingual
+          ? 'px-3 py-1.5 rounded-xl border border-slate-200 bg-indigo-50 text-indigo-700 text-xs font-semibold flex items-center gap-1.5 transition'
+          : 'px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-600 text-xs font-semibold flex items-center gap-1.5 transition';
         renderSubtitles();
       });
 
-      // Ủy quyền sự kiện click từ vựng trên phụ đề (an toàn 100% với dấu ', ")
+      document.getElementById('syncMinusBtn').addEventListener('click', () => saveSyncOffset(syncOffsetSec - 0.5));
+      document.getElementById('syncPlusBtn').addEventListener('click', () => saveSyncOffset(syncOffsetSec + 0.5));
+      document.getElementById('syncAlignNowBtn').addEventListener('click', () => calibrateSyncToCue(0));
+
       document.getElementById('subtitleContainer').addEventListener('click', (e) => {
-        const token = e.target.closest('.word-token');
-        if (!token) return;
-        e.stopPropagation();
-        const word = token.dataset.word || '';
-        const subIdx = Number(token.dataset.subIdx);
-        const video = getActiveVideo();
-        const contextSentence = (video && Number.isFinite(subIdx) && video.subtitles?.[subIdx]?.en) || '';
-        onWordClick(token, word, contextSentence);
+        const tok = e.target.closest('.word-token');
+        if (!tok) return;
+        const word = tok.dataset.word || '';
+        const subIdx = Number(tok.dataset.subIdx);
+        const vid = getActiveVideo();
+        const contextSentence = Number.isInteger(subIdx) && vid?.subtitles?.[subIdx] ? vid.subtitles[subIdx].en : '';
+        onWordClick(tok, word, contextSentence);
       });
 
-      document.getElementById('syncMinusBtn').addEventListener('click', () => {
-        saveSyncOffset(syncOffsetSec - 0.5);
-      });
-      document.getElementById('syncPlusBtn').addEventListener('click', () => {
-        saveSyncOffset(syncOffsetSec + 0.5);
-      });
-      document.getElementById('syncAlignNowBtn').addEventListener('click', () => {
-        calibrateSyncToCue(0);
+      document.getElementById('closeWordInspectorBtn').addEventListener('click', () => {
+        document.getElementById('wordInspectorCard').classList.add('hidden');
+        document.querySelectorAll('.selected-word').forEach(x => x.classList.remove('selected-word'));
       });
 
       document.getElementById('phraseLookupBtn').addEventListener('click', () => {
@@ -4185,39 +4285,81 @@ ${sampleLines.slice(0, 3500)}`;
         const phrase = document.getElementById('phraseInput').value.trim();
         if (!phrase) return;
         closeAllModals();
-        lookupWord(phrase, '');
+        lookupWord(phrase);
       });
 
       document.getElementById('dictSpeakBtn').addEventListener('click', () => {
-        if (currentWordData) speakText(currentWordData.word);
+        if (currentWordData?.word) speakText(currentWordData.word);
       });
+
       document.getElementById('saveWordBtn').addEventListener('click', () => {
         if (!currentWordData) return;
-        const folderId = document.getElementById('dictFolderSelect').value;
-        const exists = state.words.find(w => w.word.toLowerCase() === currentWordData.word.toLowerCase());
+        const folderId = document.getElementById('dictFolderSelect').value || 'default';
+        const exists = state.words.some(w => w.word.toLowerCase() === currentWordData.word.toLowerCase());
         if (exists) {
-          exists.folderId = folderId;
-          showToast('Đã cập nhật thư mục cho từ này!', 'info');
-        } else {
-          state.words.unshift({
-            id: `w_${Date.now()}`,
-            folderId,
-            ...currentWordData,
-            reps: 0,
-            interval: 0,
-            ease: 2.5,
-            nextReview: Date.now(),
-            createdAt: Date.now()
-          });
-          showToast(`Đã lưu "${currentWordData.word}" vào sổ từ!`, 'success');
+          showToast(`Từ "${currentWordData.word}" đã có trong sổ từ!`, 'info');
+          return;
         }
+        state.words.unshift({
+          id: `w_${Date.now()}`,
+          folderId,
+          word: currentWordData.word,
+          pos: currentWordData.pos,
+          ipa: currentWordData.ipa,
+          meaningVi: currentWordData.meaningVi,
+          meaningEn: currentWordData.meaningEn,
+          exampleEn: currentWordData.exampleEn,
+          exampleVi: currentWordData.exampleVi,
+          reps: 0,
+          interval: 0,
+          ease: 2.5,
+          nextReview: Date.now() - 1000,
+          createdAt: Date.now()
+        });
+        touchStudyStreak();
         saveState();
+        showToast(`Đã lưu "${currentWordData.word}" vào sổ từ!`, 'success');
+      });
+
+      document.getElementById('analyzeGrammarBtn').addEventListener('click', () => {
+        const video = getActiveVideo();
+        const hasExisting = Array.isArray(video?.grammarPoints) && video.grammarPoints.length > 0;
+        analyzeVideoGrammar(hasExisting);
+      });
+
+      document.getElementById('generateSpeakingBtn').addEventListener('click', () => {
+        const video = getActiveVideo();
+        const hasExisting = Array.isArray(video?.speakingTest) && video.speakingTest.length > 0;
+        generateVideoSpeaking(hasExisting);
+      });
+
+      document.getElementById('generateWritingBtn').addEventListener('click', () => {
+        const video = getActiveVideo();
+        const hasExisting = Array.isArray(video?.writingTest) && video.writingTest.length > 0;
+        generateVideoWriting(hasExisting);
+      });
+
+      document.getElementById('generateListeningBtn').addEventListener('click', () => {
+        const video = getActiveVideo();
+        const hasExisting = Array.isArray(video?.listeningTest) && video.listeningTest.length > 0;
+        generateVideoListening(hasExisting);
+      });
+
+      document.getElementById('generateReadingBtn').addEventListener('click', () => {
+        const video = getActiveVideo();
+        const hasExisting = Array.isArray(video?.readingTest) && video.readingTest.length > 0;
+        generateVideoReading(hasExisting);
+      });
+
+      document.querySelectorAll('.toeic-skill-tab').forEach(btn => {
+        btn.addEventListener('click', () => switchToeicSkillTab(btn.dataset.skill));
       });
 
       document.getElementById('createFolderBtn').addEventListener('click', () => {
         document.getElementById('newFolderNameInput').value = '';
         openModal('folderModal');
       });
+
       document.getElementById('confirmCreateFolderBtn').addEventListener('click', () => {
         const name = document.getElementById('newFolderNameInput').value.trim();
         if (!name) return;
@@ -4226,31 +4368,37 @@ ${sampleLines.slice(0, 3500)}`;
         populateFolderSelects();
         renderNotebook();
         closeAllModals();
-        showToast(`Đã tạo thư mục "${name}"!`, 'success');
+        showToast(`Đã tạo thư mục "${name}".`, 'success');
       });
 
       document.getElementById('notebookSearchInput').addEventListener('input', renderNotebook);
+
       document.getElementById('studyCurrentFolderBtn').addEventListener('click', () => {
         switchTab('practice');
-        if (state.activeFolderId !== 'all') {
-          document.getElementById('practiceFolderSelect').value = state.activeFolderId;
-          loadPracticeList();
-        }
+        document.getElementById('practiceFolderSelect').value = state.activeFolderId;
+        loadPracticeList();
+        setPracticeMode('flashcard');
       });
 
       document.querySelectorAll('.practice-mode-btn').forEach(btn => {
         btn.addEventListener('click', () => setPracticeMode(btn.dataset.mode));
       });
-      document.getElementById('practiceFolderSelect').addEventListener('change', loadPracticeList);
+
+      document.getElementById('practiceFolderSelect').addEventListener('change', () => {
+        loadPracticeList();
+        setPracticeMode(currentPracticeMode);
+      });
+
       document.getElementById('flashcardContainer').addEventListener('click', (e) => {
         if (e.target.closest('#fcSpeakBtn')) return;
         document.getElementById('flashcardInner').classList.toggle('rotate-y-180');
       });
-      document.getElementById('fcSpeakBtn').addEventListener('click', (e) => {
-        e.stopPropagation();
+
+      document.getElementById('fcSpeakBtn').addEventListener('click', () => {
         const w = currentPracticeList[currentCardIndex % currentPracticeList.length];
         if (w) speakText(w.word);
       });
+
       document.querySelectorAll('.srs-btn').forEach(btn => {
         btn.addEventListener('click', () => gradeFlashcard(Number(btn.dataset.quality)));
       });
@@ -4275,13 +4423,13 @@ ${sampleLines.slice(0, 3500)}`;
       });
       document.getElementById('pronRecordBtn').addEventListener('click', togglePronunciationRecording);
 
-      const initVid = getActiveVideo();
-      syncOffsetSec = Number(initVid?.syncOffset || 0);
-      const initSyncLbl = document.getElementById('syncOffsetLabel');
-      if (initSyncLbl) initSyncLbl.textContent = formatOffsetLabel(syncOffsetSec);
+      const initialVid = getActiveVideo();
+      syncOffsetSec = Number(initialVid?.syncOffset || 0);
+      document.getElementById('syncOffsetLabel').textContent = formatOffsetLabel(syncOffsetSec);
+
+      populateFolderSelects();
       updateHeaderStats();
       renderAIReminder();
-      populateFolderSelects();
       renderVideoLibrary();
       renderSubtitles();
       renderVideoGrammar();
@@ -4289,17 +4437,9 @@ ${sampleLines.slice(0, 3500)}`;
       renderVideoWriting();
       renderVideoListening();
       renderVideoReading();
-
-      if (initVid && isLegacyFakeSubtitles(initVid)) {
-        autoExtractSubtitlesForVideo(initVid, '', true);
-      }
-
-      if (window.YT && window.YT.Player) {
-        initYouTubePlayer();
-      } else {
-        setTimeout(() => {
-          if (!ytPlayer) initYouTubePlayer();
-        }, 1200);
+      if (window.YT && window.YT.Player) initYouTubePlayer();
+      if (initialVid && isLegacyFakeSubtitles(initialVid)) {
+        autoExtractSubtitlesForVideo(initialVid, '', true);
       }
     });
   </script>
