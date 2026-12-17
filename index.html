@@ -32,17 +32,21 @@
   </script>
   <style>
     /* Custom scrollbar & flashcard 3D flip styles */
-    body { font-family: 'Inter', sans-serif; }
+    body { font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+    .subtitle-scroll { -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
     .subtitle-scroll::-webkit-scrollbar { width: 6px; }
     .subtitle-scroll::-webkit-scrollbar-track { background: transparent; }
     .subtitle-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
     .subtitle-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 
     .word-token {
       cursor: pointer;
       border-radius: 0.25rem;
-      padding: 0 2px;
-      transition: all 0.15s ease;
+      padding: 1px 2.5px;
+      touch-action: manipulation;
+      transition: background-color 0.12s ease, color 0.12s ease;
     }
     .word-token:hover {
       background-color: #e0e7ff;
@@ -205,14 +209,14 @@
           </button>
         </form>
         <!-- Saved Videos Library Pills -->
-        <div class="mt-3.5 flex items-center gap-2 overflow-x-auto pb-1" id="videoLibraryList"></div>
+        <div class="mt-3.5 flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar" id="videoLibraryList"></div>
       </div>
 
-      <!-- Main Video + Subtitles Grid -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        <!-- Left: Video Player + Word Lookup Card -->
-        <div class="lg:col-span-7 space-y-4">
-          <div class="bg-slate-900 rounded-2xl overflow-hidden shadow-md aspect-video relative">
+      <!-- Main Video + Subtitles Grid (Mobile: Video -> Phụ đề ngay dưới -> Điều khiển & TOEIC) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-start">
+        <!-- Video Player (Mobile: order-1, sticky gọn) -->
+        <div class="order-1 lg:order-1 lg:col-span-7 space-y-3 sm:space-y-4">
+          <div class="bg-slate-900 rounded-2xl overflow-hidden shadow-md aspect-video relative lg:static sticky top-[106px] sm:top-[68px] z-20 ring-1 ring-slate-900/10">
             <div id="youtubePlayer" class="w-full h-full"></div>
             <div id="videoPlaceholder" class="hidden absolute inset-0 flex flex-col items-center justify-center text-white p-6 text-center">
               <i class="fa-brands fa-youtube text-5xl text-rose-500 mb-3"></i>
@@ -220,8 +224,8 @@
             </div>
           </div>
 
-          <!-- Video Info & Controls -->
-          <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+          <!-- Video Info & Controls (ẩn sang order-3 trên mobile bằng block bên dưới? Giữ trong desktop, hiển thị gọn) -->
+          <div class="hidden lg:flex bg-white rounded-2xl border border-slate-200 p-4 flex-wrap items-center justify-between gap-3 shadow-sm">
             <div class="min-w-0 flex-1">
               <h2 id="currentVideoTitle" class="font-bold text-slate-900 text-base truncate">Đang tải video...</h2>
               <p class="text-xs text-slate-500 mt-0.5 flex items-center flex-wrap gap-2">
@@ -244,7 +248,52 @@
               </button>
             </div>
           </div>
+        </div>
 
+        <!-- Right: Synced Bilingual Subtitles (Mobile: order-2 ngay sát dưới Video!) -->
+        <div class="order-2 lg:order-2 lg:col-span-5 lg:row-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col max-h-[44vh] sm:max-h-[480px] lg:max-h-[680px]">
+          <div class="p-3 sm:p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+            <div class="min-w-0">
+              <h3 class="font-bold text-slate-900 text-sm flex items-center gap-1.5">
+                <i class="fa-solid fa-closed-captioning text-indigo-600"></i> Phụ đề song ngữ
+              </h3>
+              <p class="text-[11px] text-slate-500 hidden sm:block">Nhấn thời gian để tua • Nhấn từ để tra nghĩa</p>
+            </div>
+            <!-- Sync Offset & Phrase lookup controls -->
+            <div class="flex items-center gap-1.5 shrink-0">
+              <div class="flex items-center bg-slate-100 rounded-lg p-0.5 text-[10px] font-bold text-slate-600" title="Căn chỉnh độ lệch thời gian phụ đề">
+                <button type="button" id="syncMinusBtn" class="px-1.5 py-1 rounded hover:bg-white hover:text-indigo-600 transition active:scale-95">-0.5s</button>
+                <span id="syncOffsetLabel" class="px-1 min-w-[30px] text-center font-mono text-indigo-700">0s</span>
+                <button type="button" id="syncPlusBtn" class="px-1.5 py-1 rounded hover:bg-white hover:text-indigo-600 transition active:scale-95">+0.5s</button>
+                <button type="button" id="syncAlignNowBtn" class="px-1.5 py-1 rounded bg-indigo-100 text-indigo-700 hover:bg-indigo-600 hover:text-white transition ml-0.5 active:scale-95" title="Bấm ngay khi nghe câu đầu tiên để khớp phụ đề với video">Khớp</button>
+              </div>
+              <button id="phraseLookupBtn" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 text-slate-600 text-xs font-semibold transition active:scale-95" title="Tra cụm từ tuỳ chỉnh">
+                <i class="fa-solid fa-magnifying-glass"></i><span class="hidden sm:inline ml-1">Tra cụm từ</span>
+              </button>
+            </div>
+          </div>
+          <!-- Thanh thao tác nhanh chỉ hiển thị trên Mobile (Song ngữ, Tự cuộn, Đồng bộ, Dán SRT) -->
+          <div class="lg:hidden px-3 py-2 border-b border-slate-100 bg-slate-50/70 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <button type="button" onclick="document.getElementById('toggleBilingualBtn').click()" class="shrink-0 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 text-[11px] font-semibold flex items-center gap-1 active:bg-indigo-50">
+              <i class="fa-solid fa-language text-indigo-600"></i> Song ngữ
+            </button>
+            <button type="button" onclick="document.getElementById('toggleAutoScrollBtn').click()" class="shrink-0 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 text-[11px] font-semibold flex items-center gap-1 active:bg-indigo-50">
+              <i class="fa-solid fa-arrows-up-down text-indigo-600"></i> Tự cuộn
+            </button>
+            <button type="button" onclick="document.getElementById('resyncSubsBtn').click()" class="shrink-0 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 text-[11px] font-semibold flex items-center gap-1 active:bg-indigo-50">
+              <i class="fa-solid fa-rotate-right text-emerald-600"></i> Đồng bộ lại
+            </button>
+            <button type="button" onclick="document.getElementById('openSubPasteBtn').click()" class="shrink-0 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 text-[11px] font-semibold flex items-center gap-1 active:bg-indigo-50">
+              <i class="fa-solid fa-paste text-slate-500"></i> Dán SRT
+            </button>
+          </div>
+          <div id="subtitleContainer" class="subtitle-scroll flex-1 overflow-y-auto p-2.5 sm:p-3 space-y-2">
+            <!-- Subtitles rendered by JS -->
+          </div>
+        </div>
+
+        <!-- Grammar & TOEIC 4 Skills (Mobile: order-3 nằm gọn bên dưới phụ đề) -->
+        <div class="order-3 lg:order-3 lg:col-span-7 space-y-4">
           <!-- AI Grammar Breakdown Card (Cache theo từng video - 0 token khi xem lại) -->
           <div id="videoGrammarCard" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -273,7 +322,7 @@
 
           <!-- AI TOEIC 4 Skills Tabs Wrapper -->
           <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-            <div class="flex border-b border-slate-200 bg-slate-50 p-1.5 gap-1 overflow-x-auto" id="toeicSkillsTabBar">
+            <div class="flex border-b border-slate-200 bg-slate-50 p-1.5 gap-1 overflow-x-auto no-scrollbar" id="toeicSkillsTabBar">
               <button type="button" data-skill="speaking" class="toeic-skill-tab flex-1 min-w-[96px] px-3 py-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 bg-white text-rose-600 shadow-xs">
                 <i class="fa-solid fa-microphone-lines"></i> Speaking
               </button>
@@ -399,35 +448,11 @@
             </div>
           </div>
         </div>
-
-        <!-- Right: Synced Bilingual Subtitles -->
-        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col max-h-[680px]">
-          <div class="p-4 border-b border-slate-100 flex items-center justify-between gap-2">
-            <div>
-              <h3 class="font-bold text-slate-900 text-sm">Phụ đề song ngữ đồng bộ</h3>
-              <p class="text-[11px] text-slate-500">Nhấn thời gian để tua • Nhấn từ để tra nghĩa</p>
-            </div>
-            <!-- Sync Offset & Phrase lookup controls -->
-            <div class="flex items-center gap-1.5 shrink-0">
-              <div class="flex items-center bg-slate-100 rounded-lg p-0.5 text-[10px] font-bold text-slate-600" title="Căn chỉnh độ lệch thời gian phụ đề">
-                <button type="button" id="syncMinusBtn" class="px-1.5 py-1 rounded hover:bg-white hover:text-indigo-600 transition">-0.5s</button>
-                <span id="syncOffsetLabel" class="px-1 min-w-[34px] text-center font-mono text-indigo-700">0s</span>
-                <button type="button" id="syncPlusBtn" class="px-1.5 py-1 rounded hover:bg-white hover:text-indigo-600 transition">+0.5s</button>
-                <button type="button" id="syncAlignNowBtn" class="px-1.5 py-1 rounded bg-indigo-100 text-indigo-700 hover:bg-indigo-600 hover:text-white transition ml-0.5" title="Bấm ngay khi nghe câu đầu tiên để khớp phụ đề với video">Khớp</button>
-              </div>
-              <button id="phraseLookupBtn" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 text-slate-600 text-xs font-semibold transition" title="Tra cụm từ tuỳ chỉnh">
-                <i class="fa-solid fa-magnifying-glass mr-1"></i> Tra cụm từ
-              </button>
-            </div>
-          </div>
-          <div id="subtitleContainer" class="subtitle-scroll flex-1 overflow-y-auto p-3 space-y-2">
-            <!-- Subtitles rendered by JS -->
-          </div>
-        </div>
       </div>
 
-      <!-- Floating Side Word Inspector (Hiển thị ngay bên cạnh phụ đề khi bấm vào từ) -->
-      <div id="wordInspectorCard" class="hidden fixed bottom-4 left-4 right-4 lg:left-auto lg:right-6 lg:bottom-6 lg:w-[400px] z-40 bg-white rounded-2xl border border-indigo-200 p-5 shadow-2xl transition-all max-h-[82vh] overflow-y-auto">
+      <!-- Floating Side Word Inspector (Mobile: Bottom Sheet trượt gọn; Desktop: góc dưới phải) -->
+      <div id="wordInspectorCard" class="hidden fixed bottom-0 left-0 right-0 lg:left-auto lg:right-6 lg:bottom-6 lg:w-[400px] z-40 bg-white rounded-t-3xl lg:rounded-2xl border-t lg:border border-indigo-200 p-4 sm:p-5 pb-6 sm:pb-5 shadow-2xl transition-all max-h-[78vh] lg:max-h-[82vh] overflow-y-auto subtitle-scroll">
+        <div class="lg:hidden w-10 h-1 bg-slate-300 rounded-full mx-auto mb-3"></div>
         <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-100">
           <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-600 flex items-center gap-1.5">
             <i class="fa-solid fa-book-open"></i> Chi tiết từ vựng
